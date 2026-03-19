@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AKKAZETA — 3D Solar System</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;900&family=Exo+2:ital,wght@0,300;0,400;0,500;0,600;0,800;1,300&family=Noto+Sans+SC:wght@300;400;500&family=Noto+Kufi+Arabic:wght@400;700&family=Noto+Sans+Hebrew:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#020810;--glass:rgba(3,11,26,0.88);--border:rgba(80,160,255,0.10);--border-hi:rgba(80,160,255,0.32);--accent:#4FC3F7;--accent-dim:rgba(79,195,247,0.10);--text:#c8e0f8;--text-dim:rgba(200,224,248,0.42);--ff:'Orbitron',monospace;--fb:'Exo 2',sans-serif}
+body{background:var(--bg);overflow:hidden;font-family:var(--fb);color:var(--text);cursor:crosshair}
+body.lang-zh{--fb:'Noto Sans SC',sans-serif}
+body.lang-ar{--fb:'Noto Kufi Arabic',sans-serif}
+body.lang-he{--fb:'Noto Sans Hebrew',sans-serif}
+canvas{display:block}
+.plabel{font-family:var(--fb);text-align:center;white-space:nowrap;pointer-events:none;transition:opacity .5s}
+.plabel .pname{display:block;font-size:7.5px;font-weight:400;letter-spacing:0.28em;text-transform:uppercase;color:rgba(180,210,255,0.28);margin-bottom:3px}
+.plabel .pmantra{display:block;font-size:11px;font-weight:300;font-style:italic;letter-spacing:0.06em;color:rgba(200,230,255,0.50);transition:color .4s}
+.plabel.sel .pname{color:rgba(79,195,247,0.55)}
+.plabel.sel .pmantra{color:rgba(200,240,220,0.88);text-shadow:0 0 18px rgba(100,220,160,0.35)}
+.plabel.dim{opacity:0.15}
+.sunlabel{font-family:var(--fb);font-size:10px;font-weight:300;font-style:italic;letter-spacing:0.18em;color:rgba(255,220,120,0.42);text-align:center;white-space:nowrap;pointer-events:none;text-transform:lowercase}
+#hdr{position:fixed;top:0;left:0;right:0;padding:20px 30px;display:flex;align-items:flex-start;justify-content:space-between;z-index:200;pointer-events:none}
+#logo{font-family:var(--ff);font-weight:900;font-size:20px;letter-spacing:0.30em;color:#fff;line-height:1;text-shadow:0 0 28px rgba(79,195,247,.45)}
+#logo em{color:var(--accent);font-style:normal}
+#tagline{font-family:var(--fb);font-size:8px;letter-spacing:0.22em;color:var(--text-dim);text-transform:uppercase;margin-top:7px}
+#siteurl{font-family:var(--ff);font-size:8.5px;font-weight:600;letter-spacing:0.18em;color:var(--accent);margin-top:5px;opacity:.75}
+#quote{margin-top:9px;max-width:280px;font-family:var(--fb);font-style:italic;font-weight:300;font-size:10.5px;line-height:1.65;color:rgba(180,220,190,0.60);padding-left:9px;border-left:1px solid rgba(100,220,130,0.28)}
+body.lang-ar #quote,body.lang-he #quote{padding-left:0;padding-right:9px;border-left:none;border-right:1px solid rgba(100,220,130,0.28);direction:rtl}
+#hdr-right{text-align:right;font-family:var(--ff);font-size:9px;letter-spacing:0.12em;color:var(--text-dim);line-height:1.8}
+#hdr-right b{color:var(--accent);font-weight:600}
+#lang-bar{position:fixed;top:72px;right:30px;display:flex;align-items:center;gap:2px;z-index:201;background:rgba(2,8,20,0.72);border:1px solid rgba(80,160,255,0.18);border-radius:24px;padding:6px 14px;backdrop-filter:blur(12px)}
+#lang-icon{color:var(--accent);font-size:11px;opacity:.45;margin-right:5px;font-family:var(--ff)}
+.lbtn{position:relative;background:transparent;border:none;border-radius:4px;font-family:var(--ff);font-size:9.5px;font-weight:600;letter-spacing:0.12em;color:rgba(200,224,248,0.38);cursor:pointer;padding:4px 6px;transition:all .2s}
+.lbtn:hover{color:#fff;background:rgba(79,195,247,0.12)}
+.lbtn.active{color:var(--accent);background:rgba(79,195,247,0.14);box-shadow:0 0 8px rgba(79,195,247,0.2)}
+.ldot{color:rgba(80,160,255,0.18);font-size:8px;pointer-events:none}
+.ltip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%) scale(.88);background:rgba(2,8,22,0.97);border:1px solid var(--border-hi);color:var(--text);font-family:var(--ff);font-size:7.5px;letter-spacing:0.14em;white-space:nowrap;padding:5px 10px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:600}
+.ltip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:4px solid transparent;border-top-color:var(--border-hi)}
+.lbtn:hover .ltip{opacity:1;transform:translateX(-50%) scale(1)}
+#ftr{position:fixed;bottom:0;left:0;right:0;padding:13px 30px;display:flex;align-items:center;justify-content:space-between;z-index:200;pointer-events:none}
+#ftr-left{font-family:var(--fb);font-size:9px;letter-spacing:0.22em;color:rgba(100,220,130,0.55);text-transform:uppercase}
+#ftr-right{font-family:var(--fb);font-size:10.5px;font-weight:300;color:var(--text-dim)}
+#ftr-right a{color:var(--accent);text-decoration:none;opacity:.7}
+#ctrlbar{position:fixed;bottom:44px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--glass);border:1px solid var(--border-hi);border-radius:50px;padding:10px 20px;z-index:200;backdrop-filter:blur(16px);box-shadow:0 0 40px rgba(0,0,0,0.6)}
+.clabel{font-family:var(--ff);font-size:8px;letter-spacing:0.14em;color:var(--text-dim);text-transform:uppercase;white-space:nowrap}
+.sep{width:1px;height:18px;background:var(--border-hi);opacity:0.5}
+.cbtn{position:relative;width:28px;height:28px;border-radius:50%;background:transparent;border:1px solid var(--border-hi);color:var(--accent);cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.cbtn:hover{background:var(--accent-dim);border-color:var(--accent)}
+.tbtn{position:relative;background:transparent;border:1px solid var(--border);border-radius:4px;padding:4px 10px;color:var(--text-dim);font-family:var(--ff);font-size:7.5px;letter-spacing:0.1em;cursor:pointer;transition:all .2s;white-space:nowrap}
+.tbtn:hover,.tbtn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%) scale(.88);background:rgba(2,8,22,0.97);border:1px solid var(--border-hi);color:var(--text);font-family:var(--ff);font-size:7.5px;letter-spacing:0.12em;white-space:nowrap;padding:5px 9px;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:500}
+.tip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:4px solid transparent;border-top-color:var(--border-hi)}
+.cbtn:hover .tip,.tbtn:hover .tip{opacity:1;transform:translateX(-50%) scale(1)}
+#mfbtn{border-color:rgba(0,200,80,0.3);color:rgba(0,200,80,0.65)}
+#mfbtn:hover,#mfbtn.on{border-color:rgba(0,255,100,0.7);color:rgba(0,255,120,0.9);background:rgba(0,200,80,0.08)}
+#sptrack{position:relative;width:100px;height:2px;background:rgba(80,160,255,0.15);border-radius:2px}
+#spfill{position:absolute;left:0;top:0;height:100%;background:linear-gradient(90deg,#2196F3,var(--accent));border-radius:2px;pointer-events:none}
+#sprange{position:absolute;top:-9px;left:0;width:100%;height:20px;opacity:0;cursor:pointer;margin:0}
+#panel{position:fixed;right:-340px;top:50%;transform:translateY(-50%);width:300px;background:var(--glass);border:1px solid var(--border-hi);border-right:none;border-radius:14px 0 0 14px;padding:30px 24px;z-index:200;backdrop-filter:blur(20px);transition:right .45s cubic-bezier(.25,.46,.45,.94);box-shadow:-4px 0 60px rgba(0,0,0,0.7)}
+#panel.open{right:0}
+#pcls{position:absolute;top:12px;right:12px;background:transparent;border:none;color:var(--text-dim);cursor:pointer;font-size:14px;transition:color .2s}
+#pcls:hover{color:#fff}
+.pcolor{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:7px}
+#pname{font-family:var(--ff);font-size:20px;font-weight:900;letter-spacing:0.12em;color:#fff;margin-bottom:4px;display:flex;align-items:center}
+#psub{font-size:10px;letter-spacing:0.13em;color:var(--text-dim);text-transform:uppercase;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+#pdesc{font-size:12.5px;font-weight:300;line-height:1.75;color:rgba(190,215,248,0.72);margin-bottom:20px;font-style:italic}
+#pstats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stt{background:rgba(79,195,247,0.04);border:1px solid var(--border);border-radius:7px;padding:9px 12px}
+.stl{font-family:var(--ff);font-size:7px;letter-spacing:0.14em;color:var(--text-dim);text-transform:uppercase;margin-bottom:4px}
+.stv{font-size:12px;font-weight:500;color:var(--accent)}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,transparent 45%,rgba(2,8,16,0.75) 100%)}
+#hint{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);font-family:var(--fb);font-size:8px;letter-spacing:0.20em;color:var(--text-dim);text-transform:uppercase;pointer-events:none;z-index:200;transition:opacity 1.2s;opacity:1}
+#loverlay{position:fixed !important;top:0 !important;pointer-events:none !important;z-index:50 !important}
+#loverlay,canvas{cursor:crosshair}
+#crawl-overlay{position:fixed;inset:0;z-index:900;background:rgba(0,5,2,0.93);display:none;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden}
+#crawl-overlay.open{display:flex}
+#crawl-close{position:absolute;top:22px;right:26px;z-index:10;background:transparent;border:1px solid rgba(0,200,80,0.35);color:rgba(0,200,80,0.55);font-family:var(--ff);font-size:8px;letter-spacing:0.22em;text-transform:uppercase;padding:7px 18px;border-radius:3px;cursor:pointer;transition:all .2s}
+#crawl-close:hover{color:#a0ffb0;border-color:rgba(0,255,100,0.7);background:rgba(0,200,80,0.08)}
+#crawl-stage{position:absolute;inset:0;perspective:280px;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,black 14%,black 82%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0%,black 14%,black 82%,transparent 100%)}
+#crawl-belt{position:absolute;bottom:0;left:50%;width:720px;max-width:88vw;transform-origin:50% 100%;padding-bottom:2vh}
+.c-logo{font-family:var(--ff);font-weight:900;text-align:center;text-transform:uppercase;font-size:clamp(28px,5.5vw,50px);letter-spacing:0.34em;color:#00ff66;text-shadow:0 0 24px rgba(0,255,100,0.9),0 0 60px rgba(0,255,100,0.3);margin-bottom:8px}
+.c-logo span{color:#00cc44}
+.c-tagline{font-family:var(--fb);font-size:clamp(9px,1.3vw,12px);letter-spacing:0.30em;text-align:center;color:rgba(0,200,80,0.45);text-transform:uppercase;margin-bottom:10px}
+.c-rule{width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(0,255,100,0.45),transparent);margin:24px 0 32px}
+.c-intro{font-family:var(--fb);font-weight:300;font-size:clamp(17px,2.2vw,21px);line-height:1.9;text-align:center;color:rgba(0,210,80,0.70);margin-bottom:48px;letter-spacing:0.02em}
+.c-intro em{color:#a0ffb8;font-style:italic}
+.c-planet{margin-bottom:52px}
+.c-pname{font-family:var(--fb);font-weight:600;font-size:clamp(12px,1.6vw,15px);letter-spacing:0.24em;text-transform:uppercase;margin-bottom:8px;opacity:.65}
+.c-mantra{font-family:var(--fb);font-weight:800;font-size:clamp(22px,3.5vw,36px);letter-spacing:0.10em;margin-bottom:14px;line-height:1.1}
+.c-body{font-family:var(--fb);font-weight:300;font-size:clamp(15px,1.9vw,19px);line-height:1.90;color:rgba(0,195,75,0.60);letter-spacing:0.02em}
+.c-footer{margin-top:52px;text-align:center;font-family:var(--fb);font-size:clamp(9px,1.2vw,12px);letter-spacing:0.24em;text-transform:uppercase;line-height:2.4;color:rgba(0,190,70,0.35)}
+.c-footer b{color:#00ff66;font-family:var(--ff)}
+@keyframes crawl-anim{from{transform:translateX(-50%) rotateX(25deg) translateY(100%)}to{transform:translateX(-50%) rotateX(25deg) translateY(-680%)}}
+@keyframes fadein-line{0%{opacity:0;letter-spacing:0.38em}40%{opacity:0}100%{opacity:1;letter-spacing:0.15em}}
+</style>
+</head>
+<body>
+<div id="vig"></div>
+<div id="hdr">
+  <div>
+    <div id="logo">AKKA<em>ZETA</em></div>
+    <div id="tagline">Engel Tanımayan Teknolojiler</div>
+    <div id="siteurl">responsibleai.com.tr</div>
+    <div id="quote">"Sorumlu yapay zeka, geleceği inşa ederken gezegeni de korur — teknoloji ve doğa birlikte ilerler."</div>
+  </div>
+  <div id="hdr-right">
+    <div id="spdisplay">HIZ <b>1.0×</b></div>
+    <div id="selinfo" style="margin-top:2px">Bir gezegene tıkla</div>
+  </div>
+</div>
+<div id="lang-bar">
+  <span id="lang-icon">◎</span>
+  <button class="lbtn active" data-lang="tr">TR<span class="ltip">Türkçe</span></button><span class="ldot">·</span>
+  <button class="lbtn" data-lang="en">EN<span class="ltip">English</span></button><span class="ldot">·</span>
+  <button class="lbtn" data-lang="fr">FR<span class="ltip">Français</span></button><span class="ldot">·</span>
+  <button class="lbtn" data-lang="it">IT<span class="ltip">Italiano</span></button><span class="ldot">·</span>
+  <button class="lbtn" data-lang="es">ES<span class="ltip">Español</span></button><span class="ldot">·</span>
+  <button class="lbtn" data-lang="de">DE<span class="ltip">Deutsch</span></button><span class="ldot">·</span>
+  <button class="lbtn" data-lang="zh">中<span class="ltip">中文</span></button><span class="ldot">·</span>
+  <button class="lbtn" data-lang="ru">РУС<span class="ltip">Русский</span></button><span class="ldot">·</span>
+  <button class="lbtn" data-lang="ar">ع<span class="ltip">العربية</span></button><span class="ldot">·</span>
+  <button class="lbtn" data-lang="he">עב<span class="ltip">עברית</span></button>
+</div>
+<div id="ctrlbar">
+  <button class="cbtn" id="pbtn"><span class="tip">Duraklat / Devam</span>⏸</button>
+  <button class="cbtn" id="rbtn"><span class="tip">Kamerayı Sıfırla</span>⌖</button>
+  <div class="sep"></div>
+  <span class="clabel" id="spd-lbl">Hız</span>
+  <div id="sptrack"><div id="spfill" style="width:25%"></div><input type="range" id="sprange" min="0" max="100" value="25"></div>
+  <div class="sep"></div>
+  <button class="tbtn on" id="obtn"><span class="tip" id="otip">Yörünge halkalarını göster/gizle</span><span id="otext">Yörüngeler</span></button>
+  <button class="tbtn" id="lbtn2"><span class="tip" id="ltip">Gezegen isimlerini göster/gizle</span><span id="ltext">Etiketler</span></button>
+  <div class="sep"></div>
+  <button class="tbtn" id="mfbtn"><span class="tip">Manifesto</span><span id="mftext">✦ Manifesto</span></button>
+</div>
+<div id="hint">Sürükle · Zoom · Gezegene Tıkla</div>
+<div id="ftr">
+  <div id="ftr-left">Bilgi süper güçtür.</div>
+  <div id="ftr-right"><a href="mailto:bilgi@responsibleai.com.tr">bilgi@responsibleai.com.tr</a></div>
+</div>
+<div id="panel">
+  <button id="pcls" onclick="closePanel()">✕</button>
+  <div id="pname"><span class="pcolor" id="pcolor"></span><span id="pnametxt">—</span></div>
+  <div id="psub">—</div>
+  <div id="pdesc">—</div>
+  <div id="pstats"></div>
+</div>
+<div id="crawl-overlay">
+  <button id="crawl-close" onclick="closeCrawl()">✕ &nbsp;ESC</button>
+  <div id="crawl-stage"><div id="crawl-belt"></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+// ═══════════════════════════════════════════════════
+// LANGUAGE DATA
+// ═══════════════════════════════════════════════════
+var LANG={
+tr:{tagline:'Engel Tanımayan Teknolojiler',quote:'"Sorumlu yapay zeka, geleceği inşa ederken gezegeni de korur — teknoloji ve doğa birlikte ilerler."',ftrleft:'Bilgi süper güçtür.',selinfo:'Bir gezegene tıkla',selected:' seçili',sun:'sorumluluk',hint:'Sürükle · Zoom · Gezegene Tıkla',orbits:'Yörüngeler',labels:'Etiketler',mf:'✦ Manifesto',dir:'ltr',
+pnames:['Merkür','Venüs','Dünya','Mars','Jüpiter','Satürn','Uranüs','Neptün'],
+mantras:['hız ≠ doğruluk','kontrol yitimi','tek yuvamız','henüz değil','güç → sorumluluk','sınır güzeldir','başka açıdan bak','merak kutsal'],
+crawl:{intro:'Güneş sistemi, 4.6 milyar yıl önce dönen bir toz bulutundan doğdu.<br>Her gezegen o kaosun içinden kendi yasasını buldu.<br>Biz de yapay zekayı inşa ederken aynı soruyu soruyoruz:',q:'Hangi yasayla döneceğiz?',
+p:[
+{n:'Merkür',m:'hız ≠ doğruluk',b:'Güneş sisteminin en hızlı yolcusu atmosfersiz döner — bir seçim değil, kütleçekiminin zorunluluğu. Yapay zekada hız tek başına erdem değildir. Doğru karar, hızlı karardan çok daha değerlidir. Yanılgının maliyeti, bir gecikmeden her zaman ağır basar.'},
+{n:'Venüs',m:'kontrol yitimi',b:'En parlak yıldız sanılır; oysa en zalim atmosfere sahiptir. Kontrolsüz birikim onu cehenneme çevirdi. Denetimsiz büyüyen bir yapay zeka da böyledir: başlangıçta masum her optimizasyon, geri dönüşü olmayan bir eşiğe taşıyabilir. İzleme, şeffaflık ve müdahale hakkı — lüks değil, zorunluluktur.'},
+{n:'Dünya',m:'tek yuvamız',b:'Trilyonlarca yıldızın yanında — şu an bilinen tek yaşam barındıran yer. Onu özel kılan dengedir: atmosfer, manyetosfer, sıvı okyanuslar. Yapay zeka bu gezegenin kaynakları için değil; geleceği için geliştirilmelidir. Sorumluluk, adres bildirir.'},
+{n:'Mars',m:'henüz değil',b:'Terraformasyon hayalleri güzel; ama Mars şu an yaşanamaz. "Henüz değil" bir felaket değil, hatırlatmadır. Buradaki açlığı, eşitsizliği, iklim krizini çözmeden başka bir gezegende çözemeyiz. Teknoloji kaçışın aracı değil, çözümün ortağı olmalıdır.'},
+{n:'Jüpiter',m:'güç → sorumluluk',b:'En büyük gezegen kütleçekimiyle hem asteroitleri saptırır hem bazen içeriye çeker. Büyük güç, büyük etki — ama her etki yararlı değildir. Dil modelleri, öneri sistemleri, otonom kararlar: güçleri taşıdıkları sorumluluğu da büyütür. Güç ile hesap verebilirlik aynı yörüngede döner.'},
+{n:'Satürn',m:'sınır güzeldir',b:'Satürn\'ü Satürn yapan halkasıdır. O halkalar zincir değil; donmuş parçacıkların mükemmel düzenle dönmesidir. Yapay zekanın etik sınırları da böyledir: yaratıcılığı boğan duvarlar değil, güveni inşa eden çerçeveler. Neyi yapmaması gerektiğini tanımlamak, neyi yapabileceğinin önünü açar.'},
+{n:'Uranüs',m:'başka açıdan bak',b:'98 derece eğimli döner — yan yatmış, farklı bir perspektiften bakan gezegen. Bir kutbu 42 yıl gün ışığı görürken diğeri 42 yıl karanlıkta. Tek bir bakış açısıyla eğitilen sistemler yalnızca o açının gerçeğini öğrenir. Çokluk, katılım ve çeşitlilik; önyargısız AI için tek güvencedir.'},
+{n:'Neptün',m:'merak kutsal',b:'1846\'da matematiksel hesapla keşfedildi — gözlem değil, akıl yürütme sayesinde. Hiçbir teleskop henüz görmemişti; ama bilinmeyen bir güç Uranüs\'ün yörüngesini bozuyordu. Merak onu buldu. Sorumlu yapay zeka da böyle çalışır: gözlemlenmeyen etkileri aramak, bilmediğimizi kabul etmek, soruyu cevaptan daha değerli saymak.'}
+],c1:'Güneş sistemi 4.6 milyar yıldır döner.',c2:'Yapay zekanın tarihi henüz başlıyor.',c3:'Hangi miras bırakacağımız, bugün attığımız adımlara bağlı.',bilgi:'Bilgi süper güçtür.',sor:'SORUMLULUK İSTER.',oath:'Her canlı bir yıldız kadar değerlidir. Yapay zeka insana, hayvana ve doğaya zarar vermeyecek şekilde tasarlanmalı ve eğitilmeli — yalnızca barışçıl amaçlarla. Yaşamı besleyen teknolojidir gerçek teknoloji.'}},
+
+en:{tagline:'Technology Without Limits',quote:'"Responsible AI builds the future while protecting the planet — technology and nature advancing together."',ftrleft:'Knowledge is a superpower.',selinfo:'Click on a planet',selected:' selected',sun:'responsibility',hint:'Drag · Zoom · Click a Planet',orbits:'Orbits',labels:'Labels',mf:'✦ Manifesto',dir:'ltr',
+pnames:['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'],
+mantras:['speed ≠ accuracy','loss of control','our only home','not yet','power → responsibility','limits are beautiful','look from another angle','curiosity is sacred'],
+crawl:{intro:'The solar system was born 4.6 billion years ago from a spinning cloud of dust.<br>Each planet found its own law from that chaos.<br>As we build AI, we ask the same question:',q:'What law will we orbit by?',
+p:[
+{n:'Mercury',m:'speed ≠ accuracy',b:'The fastest traveler in the solar system orbits without atmosphere — not by choice, but by necessity. In AI, speed alone is no virtue. A correct decision is worth far more than a fast one. The cost of error always outweighs the cost of delay.'},
+{n:'Venus',m:'loss of control',b:'Mistaken for the brightest star, it harbors the most hostile atmosphere. Uncontrolled accumulation made it infernal. Every innocent optimization in an unmonitored system can cross a point of no return. Oversight, transparency, and the right to intervene are necessities, not luxuries.'},
+{n:'Earth',m:'our only home',b:'Among trillions of stars, the only known cradle of life. Its balance — atmosphere, magnetosphere, oceans — makes it irreplaceable. AI must be developed for this planet\'s future, not its resources. Responsibility means having an address.'},
+{n:'Mars',m:'not yet',b:'Terraforming dreams are beautiful, but Mars is uninhabitable today. "Not yet" is a reminder, not a disaster. We cannot solve elsewhere problems we have not solved here. Technology must be a partner in solutions, not an escape route.'},
+{n:'Jupiter',m:'power → responsibility',b:'The largest planet both deflects and draws in asteroids. Great power, great impact — but not every impact is beneficial. The power of language models, recommender systems, and autonomous decisions scales with their responsibility. Power without accountability is destructive.'},
+{n:'Saturn',m:'limits are beautiful',b:'What makes Saturn Saturn are its rings. Those rings are not chains but frozen particles in perfect order. The ethical boundaries of AI are the same: not walls that stifle creativity, but frameworks that build trust. Defining what it must not do opens what it can.'},
+{n:'Uranus',m:'look from another angle',b:'It orbits tilted at 98 degrees — lying on its side, seeing from a different angle. Systems trained on a single perspective learn only that perspective\'s truth. Multiplicity, participation, and diversity are the only safeguard against biased AI.'},
+{n:'Neptune',m:'curiosity is sacred',b:'Discovered in 1846 by mathematics, not observation. Curiosity found it. Responsible AI works the same way: seek unseen effects, acknowledge what we don\'t know, value questions over answers. Curiosity is the foundation of the best science and the best algorithms.'}
+],c1:'The solar system has been spinning for 4.6 billion years.',c2:'The history of AI is just beginning.',c3:'The legacy we leave depends on the steps we take today.',bilgi:'Knowledge is a superpower.',sor:'DEMANDS RESPONSIBILITY.',oath:'Every living being is worth a star. AI must be designed and trained never to harm a human, an animal, or nature — only for peaceful purposes. Technology that serves life is the only technology worthy of the cosmos.'}},
+
+fr:{tagline:'Technologies Sans Frontières',quote:'"L\'IA responsable construit l\'avenir tout en protégeant la planète — technologie et nature ensemble."',ftrleft:'Le savoir est un superpouvoir.',selinfo:'Cliquez sur une planète',selected:' sélectionné',sun:'responsabilité',hint:'Glisser · Zoomer · Cliquer',orbits:'Orbites',labels:'Étiquettes',mf:'✦ Manifeste',dir:'ltr',
+pnames:['Mercure','Vénus','Terre','Mars','Jupiter','Saturne','Uranus','Neptune'],
+mantras:['vitesse ≠ précision','perte de contrôle','notre seule maison','pas encore','pouvoir → responsabilité','les limites sont belles','voir autrement','la curiosité est sacrée'],
+crawl:{intro:'Il y a 4,6 milliards d\'années, le système solaire est né d\'un nuage en rotation.<br>Chaque planète y a trouvé sa propre loi.<br>En construisant l\'IA, nous posons la même question :',q:'Quelle loi suivrons-nous ?',
+p:[
+{n:'Mercure',m:'vitesse ≠ précision',b:'Le voyageur le plus rapide du système solaire orbite sans atmosphère — non par choix, mais par nécessité. En IA, la vitesse seule n\'est pas une vertu. Une décision correcte vaut bien plus qu\'une décision rapide.'},
+{n:'Vénus',m:'perte de contrôle',b:'Confondue avec l\'étoile la plus brillante, elle possède l\'atmosphère la plus hostile. L\'accumulation incontrôlée l\'a rendue infernale. Chaque optimisation innocente dans un système non surveillé peut franchir un point de non-retour.'},
+{n:'Terre',m:'notre seule maison',b:'Parmi des trillions d\'étoiles, le seul berceau de vie connu. Son équilibre — atmosphère, magnétosphère, océans — la rend irremplaçable. L\'IA doit être développée pour l\'avenir de cette planète, pas ses ressources.'},
+{n:'Mars',m:'pas encore',b:'Les rêves de terraformation sont beaux, mais Mars est aujourd\'hui inhabitable. "Pas encore" est un rappel, non une catastrophe. Nous ne pouvons résoudre ailleurs les problèmes que nous n\'avons pas résolus ici.'},
+{n:'Jupiter',m:'pouvoir → responsabilité',b:'La plus grande planète dévie et attire parfois des astéroïdes. Grand pouvoir, grand impact — mais tout impact n\'est pas bénéfique. La puissance des modèles de langage grandit avec leur responsabilité.'},
+{n:'Saturne',m:'les limites sont belles',b:'Ce qui fait Saturne, c\'est ses anneaux. Ces anneaux ne sont pas des chaînes mais des particules en parfait ordre. Les limites éthiques de l\'IA sont les mêmes : des cadres qui construisent la confiance, non des murs qui étouffent.'},
+{n:'Uranus',m:'voir autrement',b:'Elle orbite inclinée à 98 degrés — couchée sur le côté. Les systèmes formés d\'une seule perspective n\'apprennent que la vérité de cette perspective. La multiplicité et la diversité sont la seule protection contre l\'IA biaisée.'},
+{n:'Neptune',m:'la curiosité est sacrée',b:'Découverte en 1846 par les mathématiques, non l\'observation. La curiosité l\'a trouvée. L\'IA responsable fonctionne de la même façon : chercher les effets invisibles, reconnaître l\'inconnu, valoriser les questions sur les réponses.'}
+],c1:'Le système solaire tourne depuis 4,6 milliards d\'années.',c2:'L\'histoire de l\'IA commence à peine.',c3:'L\'héritage que nous laissons dépend des pas que nous faisons aujourd\'hui.',bilgi:'Le savoir est un superpouvoir.',sor:'EXIGE RESPONSABILITÉ.',oath:'Tout être vivant vaut une étoile. L\'IA doit être conçue et entraînée pour ne jamais nuire à un humain, un animal ou la nature — uniquement à des fins pacifiques. La technologie qui sert la vie est la seule digne de l\'univers.'}},
+
+it:{tagline:'Tecnologie Senza Confini',quote:'"L\'IA responsabile costruisce il futuro proteggendo il pianeta — tecnologia e natura insieme."',ftrleft:'La conoscenza è un superpotere.',selinfo:'Clicca su un pianeta',selected:' selezionato',sun:'responsabilità',hint:'Trascina · Zoom · Clicca',orbits:'Orbite',labels:'Etichette',mf:'✦ Manifesto',dir:'ltr',
+pnames:['Mercurio','Venere','Terra','Marte','Giove','Saturno','Urano','Nettuno'],
+mantras:['velocità ≠ precisione','perdita di controllo','la nostra unica casa','non ancora','potere → responsabilità','i limiti sono belli','guarda da un\'altra angolazione','la curiosità è sacra'],
+crawl:{intro:'Il sistema solare nacque 4,6 miliardi di anni fa da una nube rotante.<br>Ogni pianeta trovò la propria legge da quel caos.<br>Costruendo l\'IA, poniamo la stessa domanda:',q:'Con quale legge orbiteremo?',
+p:[
+{n:'Mercurio',m:'velocità ≠ precisione',b:'Il viaggiatore più veloce del sistema solare orbita senza atmosfera — non per scelta, ma per necessità. Nell\'IA, la velocità da sola non è una virtù. Una decisione corretta vale molto di più di una decisione rapida.'},
+{n:'Venere',m:'perdita di controllo',b:'Scambiata per la stella più luminosa, ha l\'atmosfera più ostile. L\'accumulo incontrollato l\'ha resa infernale. Ogni ottimizzazione innocente in un sistema non monitorato può attraversare un punto di non ritorno.'},
+{n:'Terra',m:'la nostra unica casa',b:'Tra trilioni di stelle, l\'unica culla di vita conosciuta. Il suo equilibrio — atmosfera, magnetosfera, oceani — la rende insostituibile. L\'IA deve essere sviluppata per il futuro di questo pianeta, non per le sue risorse.'},
+{n:'Marte',m:'non ancora',b:'I sogni di terraformazione sono belli, ma Marte è oggi inabitabile. "Non ancora" è un promemoria, non una catastrofe. Non possiamo risolvere altrove i problemi che non abbiamo risolto qui.'},
+{n:'Giove',m:'potere → responsabilità',b:'Il pianeta più grande devia e a volte attira asteroidi. Grande potere, grande impatto — ma non ogni impatto è benefico. La potenza dei modelli linguistici cresce con la loro responsabilità.'},
+{n:'Saturno',m:'i limiti sono belli',b:'Ciò che rende Saturno è il suo anello. Quegli anelli non sono catene ma particelle in perfetto ordine. I confini etici dell\'IA sono gli stessi: non muri che soffocano la creatività, ma strutture che costruiscono fiducia.'},
+{n:'Urano',m:'guarda da un\'altra angolazione',b:'Orbita inclinato a 98 gradi — sdraiato su un fianco. I sistemi addestrati da una sola prospettiva imparano solo la verità di quella prospettiva. La molteplicità e la diversità sono l\'unica salvaguardia contro l\'IA distorta.'},
+{n:'Nettuno',m:'la curiosità è sacra',b:'Scoperto nel 1846 dalla matematica, non dall\'osservazione. La curiosità lo trovò. L\'IA responsabile funziona allo stesso modo: cercare effetti invisibili, riconoscere l\'ignoto, valorizzare le domande sulle risposte.'}
+],c1:'Il sistema solare gira da 4,6 miliardi di anni.',c2:'La storia dell\'IA sta appena iniziando.',c3:'L\'eredità che lasciamo dipende dai passi che facciamo oggi.',bilgi:'La conoscenza è un superpotere.',sor:'RICHIEDE RESPONSABILITÀ.',oath:'Ogni essere vivente vale quanto una stella. L\'IA deve essere progettata e addestrata per non nuocere mai a un essere umano, un animale o la natura — solo per scopi pacifici. La tecnologia che serve la vita è l\'unica degna del cosmo.'}},
+
+es:{tagline:'Tecnologías Sin Límites',quote:'"La IA responsable construye el futuro protegiendo el planeta — tecnología y naturaleza juntas."',ftrleft:'El conocimiento es un superpoder.',selinfo:'Haz clic en un planeta',selected:' seleccionado',sun:'responsabilidad',hint:'Arrastrar · Zoom · Clic',orbits:'Órbitas',labels:'Etiquetas',mf:'✦ Manifiesto',dir:'ltr',
+pnames:['Mercurio','Venus','Tierra','Marte','Júpiter','Saturno','Urano','Neptuno'],
+mantras:['velocidad ≠ precisión','pérdida de control','nuestro único hogar','todavía no','poder → responsabilidad','los límites son bellos','mira desde otro ángulo','la curiosidad es sagrada'],
+crawl:{intro:'El sistema solar nació hace 4,6 mil millones de años de una nube en rotación.<br>Cada planeta encontró su propia ley de ese caos.<br>Al construir IA, hacemos la misma pregunta:',q:'¿Con qué ley orbitaremos?',
+p:[
+{n:'Mercurio',m:'velocidad ≠ precisión',b:'El viajero más rápido del sistema solar orbita sin atmósfera — no por elección, sino por necesidad. En IA, la velocidad sola no es virtud. Una decisión correcta vale mucho más que una rápida.'},
+{n:'Venus',m:'pérdida de control',b:'Confundida con la estrella más brillante, tiene la atmósfera más hostil. La acumulación incontrolada la volvió infernal. Cada optimización inocente en un sistema no supervisado puede cruzar un punto de no retorno.'},
+{n:'Tierra',m:'nuestro único hogar',b:'Entre trillones de estrellas, la única cuna de vida conocida. Su equilibrio — atmósfera, magnetosfera, océanos — la hace irremplazable. La IA debe desarrollarse para el futuro de este planeta, no sus recursos.'},
+{n:'Marte',m:'todavía no',b:'Los sueños de terraformación son hermosos, pero Marte hoy es inhabitable. "Todavía no" es un recordatorio, no una catástrofe. No podemos resolver en otro lugar los problemas que no hemos resuelto aquí.'},
+{n:'Júpiter',m:'poder → responsabilidad',b:'El planeta más grande desvía y a veces atrae asteroides. Gran poder, gran impacto — pero no todo impacto es beneficioso. El poder de los modelos de lenguaje crece con su responsabilidad.'},
+{n:'Saturno',m:'los límites son bellos',b:'Lo que hace a Saturno son sus anillos. Esos anillos no son cadenas sino partículas en perfecto orden. Los límites éticos de la IA son iguales: no muros que sofocan, sino marcos que construyen confianza.'},
+{n:'Urano',m:'mira desde otro ángulo',b:'Orbita inclinado a 98 grados — acostado de lado. Los sistemas entrenados desde una sola perspectiva aprenden solo la verdad de esa perspectiva. La multiplicidad y diversidad son la única salvaguarda contra la IA sesgada.'},
+{n:'Neptuno',m:'la curiosidad es sagrada',b:'Descubierto en 1846 por las matemáticas, no por observación. La curiosidad lo encontró. La IA responsable funciona igual: buscar efectos invisibles, reconocer lo desconocido, valorar las preguntas sobre las respuestas.'}
+],c1:'El sistema solar lleva girando 4,6 mil millones de años.',c2:'La historia de la IA apenas comienza.',c3:'El legado que dejamos depende de los pasos que damos hoy.',bilgi:'El conocimiento es un superpoder.',sor:'EXIGE RESPONSABILIDAD.',oath:'Todo ser vivo vale una estrella. La IA debe diseñarse y entrenarse para no dañar jamás a un ser humano, un animal o la naturaleza — solo con fines pacíficos. La tecnología que sirve a la vida es la única digna del cosmos.'}},
+
+de:{tagline:'Technologien Ohne Grenzen',quote:'"Verantwortungsvolle KI baut die Zukunft und schützt den Planeten — Technologie und Natur gemeinsam."',ftrleft:'Wissen ist Superkraft.',selinfo:'Klick auf einen Planeten',selected:' ausgewählt',sun:'verantwortung',hint:'Ziehen · Zoom · Klicken',orbits:'Orbits',labels:'Labels',mf:'✦ Manifest',dir:'ltr',
+pnames:['Merkur','Venus','Erde','Mars','Jupiter','Saturn','Uranus','Neptun'],
+mantras:['geschwindigkeit ≠ genauigkeit','kontrollverlust','unser einziges zuhause','noch nicht','macht → verantwortung','grenzen sind schön','aus anderer perspektive','neugier ist heilig'],
+crawl:{intro:'Das Sonnensystem entstand vor 4,6 Milliarden Jahren aus einer rotierenden Staubwolke.<br>Jeder Planet fand sein Gesetz aus diesem Chaos.<br>Beim Aufbau von KI stellen wir dieselbe Frage:',q:'Nach welchem Gesetz werden wir kreisen?',
+p:[
+{n:'Merkur',m:'geschwindigkeit ≠ genauigkeit',b:'Der schnellste Reisende im Sonnensystem kreist ohne Atmosphäre — nicht aus Wahl, sondern aus Notwendigkeit. In der KI ist Geschwindigkeit allein keine Tugend. Eine richtige Entscheidung ist viel mehr wert als eine schnelle.'},
+{n:'Venus',m:'kontrollverlust',b:'Als hellster Stern verwechselt, hat sie die feindlichste Atmosphäre. Unkontrollierte Anhäufung machte sie zur Hölle. Jede unschuldige Optimierung in einem unüberwachten System kann einen Punkt ohne Wiederkehr überschreiten.'},
+{n:'Erde',m:'unser einziges zuhause',b:'Unter Billionen von Sternen die einzige bekannte Wiege des Lebens. Ihr Gleichgewicht — Atmosphäre, Magnetosphäre, Ozeane — macht sie unersetzlich. KI muss für die Zukunft dieses Planeten entwickelt werden, nicht für seine Ressourcen.'},
+{n:'Mars',m:'noch nicht',b:'Terraforming-Träume sind schön, aber Mars ist heute unbewohnbar. "Noch nicht" ist eine Erinnerung, keine Katastrophe. Wir können anderswo keine Probleme lösen, die wir hier nicht gelöst haben.'},
+{n:'Jupiter',m:'macht → verantwortung',b:'Der größte Planet lenkt und zieht manchmal Asteroiden an. Große Macht, große Wirkung — aber nicht jede Wirkung ist vorteilhaft. Die Macht der Sprachmodelle wächst mit ihrer Verantwortung.'},
+{n:'Saturn',m:'grenzen sind schön',b:'Was Saturn ausmacht, sind seine Ringe. Diese Ringe sind keine Ketten, sondern gefrorene Partikel in perfekter Ordnung. Die ethischen Grenzen der KI sind dieselben: keine Kreativität erstickenden Mauern, sondern vertrauensbildende Rahmen.'},
+{n:'Uranus',m:'aus anderer perspektive',b:'Er kreist mit 98 Grad geneigt — auf der Seite liegend. Systeme, die aus einer einzigen Perspektive trainiert wurden, lernen nur die Wahrheit dieser Perspektive. Vielfalt und Teilhabe sind die einzige Schutzmaßnahme gegen voreingenommene KI.'},
+{n:'Neptun',m:'neugier ist heilig',b:'1846 durch Mathematik entdeckt, nicht durch Beobachtung. Neugier fand ihn. Verantwortungsvolle KI arbeitet genauso: unsichtbare Effekte suchen, das Unbekannte anerkennen, Fragen über Antworten wertschätzen.'}
+],c1:'Das Sonnensystem dreht sich seit 4,6 Milliarden Jahren.',c2:'Die Geschichte der KI hat gerade erst begonnen.',c3:'Das Erbe, das wir hinterlassen, hängt von den Schritten ab, die wir heute gehen.',bilgi:'Wissen ist Superkraft.',sor:'ERFORDERT VERANTWORTUNG.',oath:'Jedes Lebewesen ist einen Stern wert. KI muss so gestaltet und trainiert werden, dass sie niemals einem Menschen, einem Tier oder der Natur schadet — nur für friedliche Zwecke. Technologie, die dem Leben dient, ist die einzige, die des Kosmos würdig ist.'}},
+
+zh:{tagline:'突破边界的技术',quote:'"负责任的人工智能在建设未来的同时保护地球——技术与自然共同前行。"',ftrleft:'知识是超级力量。',selinfo:'点击一颗行星',selected:' 已选择',sun:'责任',hint:'拖动 · 缩放 · 点击行星',orbits:'轨道',labels:'标签',mf:'✦ 宣言',dir:'ltr',
+pnames:['水星','金星','地球','火星','木星','土星','天王星','海王星'],
+mantras:['速度 ≠ 准确','失去控制','我们唯一的家园','尚未','权力 → 责任','边界即是美','换个角度看','好奇心神圣'],
+crawl:{intro:'46亿年前，太阳系从一团旋转的尘埃云中诞生。<br>每颗行星都从那场混沌中找到了自己的规律。<br>我们在构建AI时也问同样的问题：',q:'我们将遵循什么法则运行？',
+p:[
+{n:'水星',m:'速度 ≠ 准确',b:'太阳系中速度最快的旅行者在没有大气层的情况下运行——不是出于选择，而是出于引力的必然。在AI中，速度本身不是美德。正确的决定远比快速的决定更有价值。'},
+{n:'金星',m:'失去控制',b:'被误认为最亮的星星，却拥有最恶劣的大气层。失控的积累使它变成了地狱。在未受监控的系统中，每一次无辜的优化都可能越过不可返回的临界点。'},
+{n:'地球',m:'我们唯一的家园',b:'在数万亿颗星星中，已知唯一孕育生命的摇篮。它的平衡——大气层、磁层、海洋——使其无可替代。AI必须为这颗星球的未来而发展，而不是为其资源。'},
+{n:'火星',m:'尚未',b:'地球改造的梦想很美好，但火星今天仍无法居住。"尚未"是一种提醒，而不是灾难。我们无法在别处解决我们在这里未能解决的问题。'},
+{n:'木星',m:'权力 → 责任',b:'最大的行星既能偏转小行星，有时也会将其引入。巨大的力量，巨大的影响——但并非每种影响都是有益的。语言模型的力量随着其责任的增长而增长。'},
+{n:'土星',m:'边界即是美',b:'使土星成为土星的是它的光环。那些光环不是枷锁，而是冰冻粒子以完美秩序旋转。AI的伦理边界也是如此：不是扼杀创造力的墙，而是建立信任的框架。'},
+{n:'天王星',m:'换个角度看',b:'它倾斜98度运行——侧卧着，从不同的角度观察。从单一视角训练的系统只学习那个视角的真相。多元性和多样性是防止偏见AI的唯一保障。'},
+{n:'海王星',m:'好奇心神圣',b:'1846年通过数学而非观察发现。好奇心找到了它。负责任的AI以同样的方式运作：寻找看不见的影响，承认未知，将问题置于答案之上。'}
+],c1:'太阳系已运行46亿年。',c2:'AI的历史才刚刚开始。',c3:'我们留下什么样的遗产，取决于我们今天迈出的步伐。',bilgi:'知识是超级力量。',sor:'需要担当。',oath:'每一个生命都值得一颗星星。人工智能必须被设计和训练为绝不伤害人类、动物或自然——只用于和平目的。服务于生命的技术，是唯一配得上宇宙的技术。'}},
+
+ru:{tagline:'Технологии без границ',quote:'"Ответственный ИИ строит будущее, защищая планету — технологии и природа идут вместе."',ftrleft:'Знание — сверхсила.',selinfo:'Нажмите на планету',selected:' выбрана',sun:'ответственность',hint:'Тянуть · Масштаб · Клик',orbits:'Орбиты',labels:'Метки',mf:'✦ Манифест',dir:'ltr',
+pnames:['Меркурий','Венера','Земля','Марс','Юпитер','Сатурн','Уран','Нептун'],
+mantras:['скорость ≠ точность','потеря контроля','наш единственный дом','ещё нет','власть → ответственность','границы прекрасны','взгляни иначе','любопытство священно'],
+crawl:{intro:'4,6 миллиарда лет назад Солнечная система родилась из вращающегося облака пыли.<br>Каждая планета нашла свой закон из этого хаоса.<br>Создавая ИИ, мы задаём тот же вопрос:',q:'По какому закону мы будем вращаться?',
+p:[
+{n:'Меркурий',m:'скорость ≠ точность',b:'Самый быстрый путешественник в Солнечной системе движется без атмосферы — не по выбору, а по необходимости. В ИИ скорость сама по себе не добродетель. Правильное решение стоит намного больше быстрого.'},
+{n:'Венера',m:'потеря контроля',b:'Принятая за ярчайшую звезду, она обладает самой враждебной атмосферой. Неконтролируемое накопление превратило её в ад. Каждая невинная оптимизация в неконтролируемой системе может пересечь точку невозврата.'},
+{n:'Земля',m:'наш единственный дом',b:'Среди триллионов звёзд — единственная известная колыбель жизни. Её равновесие — атмосфера, магнитосфера, океаны — делает её незаменимой. ИИ должен развиваться ради будущего этой планеты, а не её ресурсов.'},
+{n:'Марс',m:'ещё нет',b:'Мечты о терраформировании прекрасны, но Марс сегодня необитаем. "Ещё нет" — это напоминание, а не катастрофа. Мы не можем решить в другом месте проблемы, которые не решили здесь.'},
+{n:'Юпитер',m:'власть → ответственность',b:'Крупнейшая планета и отклоняет, и иногда притягивает астероиды. Большая сила, большой эффект — но не каждый эффект полезен. Сила языковых моделей растёт вместе с их ответственностью.'},
+{n:'Сатурн',m:'границы прекрасны',b:'Что делает Сатурн Сатурном — его кольца. Эти кольца — не цепи, а замёрзшие частицы в идеальном порядке. Этические границы ИИ те же: не стены, душащие творчество, а рамки, строящие доверие.'},
+{n:'Уран',m:'взгляни иначе',b:'Он вращается под углом 98 градусов — лёжа на боку. Системы, обученные с единственной точки зрения, узнают лишь истину этой точки. Многообразие и участие — единственная защита от предвзятого ИИ.'},
+{n:'Нептун',m:'любопытство священно',b:'Открыт в 1846 году математикой, а не наблюдением. Любопытство нашло его. Ответственный ИИ работает так же: искать невидимые эффекты, признавать неизвестное, ценить вопросы выше ответов.'}
+],c1:'Солнечная система вращается уже 4,6 миллиарда лет.',c2:'История ИИ только начинается.',c3:'Наследие, которое мы оставим, зависит от шагов, которые мы делаем сегодня.',bilgi:'Знание — сверхсила.',sor:'ТРЕБУЕТ ОТВЕТСТВЕННОСТИ.',oath:'Каждое живое существо стоит звезды. ИИ должен быть спроектирован и обучен так, чтобы никогда не причинять вреда человеку, животному или природе — только в мирных целях. Технология, которая служит жизни, — единственная, достойная космоса.'}},
+
+ar:{tagline:'تقنيات بلا حدود',quote:'"الذكاء الاصطناعي المسؤول يبني المستقبل بينما يحمي الكوكب — التكنولوجيا والطبيعة معاً."',ftrleft:'المعرفة قوة خارقة.',selinfo:'انقر على كوكب',selected:' محدد',sun:'المسؤولية',hint:'اسحب · كبّر · انقر',orbits:'مدارات',labels:'تسميات',mf:'✦ بيان',dir:'rtl',
+pnames:['عطارد','الزهرة','الأرض','المريخ','المشتري','زحل','أورانوس','نبتون'],
+mantras:['السرعة ≠ الدقة','فقدان السيطرة','وطننا الوحيد','ليس بعد','القوة → المسؤولية','الحدود جميلة','انظر من زاوية أخرى','الفضول مقدس'],
+crawl:{intro:'وُلد النظام الشمسي منذ 4.6 مليار سنة من سحابة دوارة من الغبار.<br>وجد كل كوكب قانونه الخاص من ذلك الفوضى.<br>ونحن نسأل السؤال ذاته ونحن نبني الذكاء الاصطناعي:',q:'بأي قانون سندور؟',
+p:[
+{n:'عطارد',m:'السرعة ≠ الدقة',b:'أسرع مسافر في النظام الشمسي يدور بلا غلاف جوي — ليس اختياراً بل ضرورة. في الذكاء الاصطناعي، السرعة وحدها ليست فضيلة. القرار الصحيح أثمن بكثير من القرار السريع.'},
+{n:'الزهرة',m:'فقدان السيطرة',b:'يُخطأ بها لأجمل النجوم، لكنها تمتلك أشد الأجواء قسوة. التراكم غير المنضبط جعلها جحيماً. كل تحسين بريء في نظام غير مراقب قد يتجاوز نقطة اللاعودة.'},
+{n:'الأرض',m:'وطننا الوحيد',b:'بين تريليونات النجوم، المهد الوحيد للحياة المعروف. توازنها — الغلاف الجوي، المجال المغناطيسي، المحيطات — يجعلها لا تُعوَّض. يجب تطوير الذكاء الاصطناعي لمستقبل هذا الكوكب، لا لموارده.'},
+{n:'المريخ',m:'ليس بعد',b:'أحلام استيطان المريخ جميلة، لكنه اليوم غير صالح للسكن. "ليس بعد" تذكير لا كارثة. لا يمكننا حل المشكلات في مكان آخر لم نحلها هنا.'},
+{n:'المشتري',m:'القوة → المسؤولية',b:'أكبر كوكب يحرف الكويكبات ويجذبها أحياناً. قوة عظيمة، تأثير عظيم — لكن ليس كل تأثير مفيد. تزداد قوة نماذج اللغة مع مسؤوليتها.'},
+{n:'زحل',m:'الحدود جميلة',b:'ما يجعل زحل هو حلقاته. تلك الحلقات ليست قيوداً بل جسيمات مجمدة في نظام مثالي. الحدود الأخلاقية للذكاء الاصطناعي مثلها: ليست جدراناً تخنق الإبداع بل أطراً تبني الثقة.'},
+{n:'أورانوس',m:'انظر من زاوية أخرى',b:'يدور مائلاً بزاوية 98 درجة — مستلقياً على جانبه. الأنظمة المُدرَّبة من منظور واحد تتعلم فقط حقيقة ذلك المنظور. التعددية والتنوع هما الضمانة الوحيدة ضد الذكاء الاصطناعي المتحيز.'},
+{n:'نبتون',m:'الفضول مقدس',b:'اكتُشف عام 1846 بالرياضيات لا بالمراقبة. الفضول وجده. يعمل الذكاء الاصطناعي المسؤول بالطريقة ذاتها: البحث عن التأثيرات غير المرئية، والاعتراف بالمجهول، وتقدير الأسئلة على الأجوبة.'}
+],c1:'النظام الشمسي يدور منذ 4.6 مليار سنة.',c2:'تاريخ الذكاء الاصطناعي بدأ للتو.',c3:'التراث الذي نتركه يعتمد على الخطوات التي نتخذها اليوم.',bilgi:'المعرفة قوة خارقة.',sor:'تتطلب المسؤولية.',oath:'كل كائن حي يساوي نجمة. يجب أن يُصمَّم الذكاء الاصطناعي ويُدرَّب لخدمة الحياة — الإنسان والحيوان والطبيعة — وليس لإيذائها. التكنولوجيا السلمية هي الوحيدة الجديرة بالكون.'}},
+
+he:{tagline:'טכנולוגיה ללא גבולות',quote:'"בינה מלאכותית אחראית בונה את העתיד תוך הגנה על הכוכב — טכנולוגיה וטבע הולכים יחד."',ftrleft:'ידע הוא כוח-על.',selinfo:'לחץ על כוכב לכת',selected:' נבחר',sun:'אחריות',hint:'גרור · זום · לחץ על כוכב לכת',orbits:'מסלולים',labels:'תוויות',mf:'✦ מניפסט',dir:'rtl',
+pnames:['מרקורי','ונוס','כדור הארץ','מאדים','יופיטר','שבתאי','אורנוס','נפטון'],
+mantras:['מהירות ≠ דיוק','אובדן שליטה','ביתנו היחיד','עדיין לא','כוח → אחריות','גבולות יפים','הסתכל מזווית אחרת','סקרנות היא קדושה'],
+crawl:{intro:'לפני 4.6 מיליארד שנה נולדה מערכת השמש מענן סיבובי של אבק.<br>כל כוכב לכת מצא את חוקו שלו מתוך הכאוס.<br>כשאנחנו בונים בינה מלאכותית, אנחנו שואלים את אותה השאלה:',q:'באיזה חוק נקיף?',
+p:[
+{n:'מרקורי',m:'מהירות ≠ דיוק',b:'הנוסע המהיר ביותר במערכת השמש מקיף ללא אטמוספרה — לא מבחירה, אלא מהכרח. בבינה מלאכותית, מהירות לבדה אינה מעלה. החלטה נכונה שווה הרבה יותר מהחלטה מהירה.'},
+{n:'ונוס',m:'אובדן שליטה',b:'מוכרת ככוכב הבהיר ביותר, אך יש לה האטמוספרה העוינת ביותר. צבירה בלתי מבוקרת הפכה אותה לגיהנום. כל אופטימיזציה תמימה במערכת לא מפוקחת עלולה לחצות נקודת אל-חזור.'},
+{n:'כדור הארץ',m:'ביתנו היחיד',b:'בין טריליוני כוכבים — העריסה היחידה הידועה לחיים. איזונה — אטמוספרה, מגנטוספרה, אוקיינוסים — הופך אותה לבלתי ניתנת להחלפה. יש לפתח בינה מלאכותית לעתיד הכוכב הזה, לא למשאביו.'},
+{n:'מאדים',m:'עדיין לא',b:'חלומות הטרספורמציה יפים, אך מאדים אינו ניתן למגורים היום. "עדיין לא" הוא תזכורת, לא אסון. אנחנו לא יכולים לפתור במקום אחר בעיות שלא פתרנו כאן.'},
+{n:'יופיטר',m:'כוח → אחריות',b:'הכוכב הגדול ביותר גם מסיט וגם לפעמים מושך אסטרואידים. כוח גדול, השפעה גדולה — אך לא כל השפעה מועילה. כוחם של מודלי השפה גדל יחד עם אחריותם.'},
+{n:'שבתאי',m:'גבולות יפים',b:'מה שהופך את שבתאי לשבתאי הם טבעותיו. הטבעות אינן כבלים אלא חלקיקים קפואים בסדר מושלם. הגבולות האתיים של הבינה המלאכותית הם אותו דבר: לא חומות שחונקות יצירתיות, אלא מסגרות שבונות אמון.'},
+{n:'אורנוס',m:'הסתכל מזווית אחרת',b:'הוא מקיף בנטייה של 98 מעלות — שוכב על צידו. מערכות המאומנות מנקודת מבט אחת לומדות רק את האמת של אותה נקודת מבט. ריבוי, השתתפות וגיוון הם ההגנה היחידה מפני בינה מלאכותית מוטה.'},
+{n:'נפטון',m:'סקרנות היא קדושה',b:'התגלה ב-1846 על ידי מתמטיקה, לא תצפית. הסקרנות מצאה אותו. בינה מלאכותית אחראית פועלת באותו אופן: לחפש השפעות בלתי נראות, להכיר בלא-נודע, להעריך שאלות על פני תשובות.'}
+],c1:'מערכת השמש מסתובבת כבר 4.6 מיליארד שנה.',c2:'ההיסטוריה של הבינה המלאכותית רק מתחילה.',c3:'המורשת שנשאיר תלויה בצעדים שנעשה היום.',bilgi:'ידע הוא כוח-על.',sor:'דורשת אחריות.',oath:'כל יצור חי שווה לכוכב. יש לתכנן בינה מלאכותית וּלאַמֵּן אותה לשרת את החיים — אדם, בעל חי וטבע — לא לפגוע בהם. טכנולוגיה שלווה היא הטכנולוגיה היחידה הראויה לקיום.'}}
+};
+
+// ═══════════════════════════════════════════════════
+// PLANET DATA
+// ═══════════════════════════════════════════════════
+var DATA=[
+{id:'mercury',hex:'#b0b0b0',sz:.28,dst:5.8, spd:4.74,sub:'Kayalık · İç Gezegen',      desc:'Güneş\'e en yakın gezegen. Yüzey sıcaklığı gece -180°C, gündüz +430°C.',stats:{Çap:'4,879 km',Mesafe:'57.9M km',Yıl:'88 gün',Ay:'0'}},
+{id:'venus',  hex:'#e8c97a',sz:.52,dst:8.2, spd:3.50,sub:'Kayalık · Sera Etkisi',     desc:'En sıcak gezegen. CO₂ atmosferi 465°C\'lik sera etkisi yaratır.',stats:{Çap:'12,104 km',Mesafe:'108M km',Yıl:'225 gün',Ay:'0'}},
+{id:'earth',  hex:'#4fa3e0',sz:.55,dst:11.2,spd:2.98,sub:'Kayalık · Yaşam Barındıran',desc:'Bilinen tek yaşam barındıran gezegen.',stats:{Çap:'12,742 km',Mesafe:'149.6M km',Yıl:'365 gün',Ay:'1'},atmo:true},
+{id:'mars',   hex:'#d45f3c',sz:.40,dst:14.8,spd:2.41,sub:'Kayalık · Kızıl Gezegen',   desc:'Olimpos Mons güneş sisteminin en yüksek volkanıdır.',stats:{Çap:'6,779 km',Mesafe:'227.9M km',Yıl:'687 gün',Ay:'2'}},
+{id:'jupiter',hex:'#c4893a',sz:1.30,dst:21.0,spd:1.31,sub:'Gaz Devi · En Büyük',     desc:'Dev Kırmızı Leke 350 yıldır fırtına halinde.',stats:{Çap:'139,820 km',Mesafe:'778.5M km',Yıl:'11.9 yıl',Ay:'95'}},
+{id:'saturn', hex:'#e4d09c',sz:1.10,dst:28.5,spd:.97, sub:'Gaz Devi · Halkalı',        desc:'Halkalar 282.000 km genişliğinde, ~10 m kalınlığında.',stats:{Çap:'116,460 km',Mesafe:'1.43B km',Yıl:'29.5 yıl',Ay:'146'},ring:true},
+{id:'uranus', hex:'#7fcfd4',sz:.78,dst:35.0,spd:.68, sub:'Buz Devi · Yan Yatan',      desc:'Ekseni ~98° eğimli.',stats:{Çap:'50,724 km',Mesafe:'2.87B km',Yıl:'84 yıl',Ay:'28'}},
+{id:'neptune',hex:'#3a6ed4',sz:.75,dst:42.0,spd:.54, sub:'Buz Devi · En Uzak',       desc:'Saatte 2.100 km\'ye ulaşan rüzgarlar.',stats:{Çap:'49,244 km',Mesafe:'4.5B km',Yıl:'165 yıl',Ay:'16'}}
+];
+
+// ═══════════════════════════════════════════════════
+// THREE.JS SETUP
+// ═══════════════════════════════════════════════════
+var scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x020810,0.0015);
+var camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,2000);
+camera.position.set(0,24,58);
+var renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=0.85;
+document.body.appendChild(renderer.domElement);
+var labelRenderer=new THREE.CSS2DRenderer();
+labelRenderer.setSize(innerWidth,innerHeight);
+labelRenderer.domElement.id='loverlay';
+document.body.appendChild(labelRenderer.domElement);
+var controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.06;
+controls.minDistance=3;controls.maxDistance=220;
+scene.add(new THREE.AmbientLight(0x0d1a30,2.5));
+var sunLight=new THREE.PointLight(0xfff6e0,5,600);
+scene.add(sunLight);
+
+// Stars
+(function(){var N=14000,p=new Float32Array(N*3);for(var i=0;i<N;i++){var t=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1),r=450+Math.random()*350;p[i*3]=r*Math.sin(ph)*Math.cos(t);p[i*3+1]=r*Math.sin(ph)*Math.sin(t);p[i*3+2]=r*Math.cos(ph);}var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.85,transparent:true,opacity:.9})));})();
+
+function glowSprite(r,g,b,sz){var cv=document.createElement('canvas');cv.width=cv.height=256;var cx=cv.getContext('2d'),gr=cx.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'rgba('+r+','+g+','+b+',1)');gr.addColorStop(.18,'rgba('+r+','+g+','+b+',.55)');gr.addColorStop(.45,'rgba('+r+','+g+','+b+',.12)');gr.addColorStop(1,'rgba('+r+','+g+','+b+',0)');cx.fillStyle=gr;cx.fillRect(0,0,256,256);var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.scale.set(sz,sz,1);return sp;}
+function ringTex(){var cv=document.createElement('canvas');cv.width=512;cv.height=1;var cx=cv.getContext('2d'),g=cx.createLinearGradient(0,0,512,0);g.addColorStop(0,'rgba(205,180,125,0)');g.addColorStop(.12,'rgba(198,172,118,.5)');g.addColorStop(.28,'rgba(220,196,138,.88)');g.addColorStop(.44,'rgba(190,165,108,.55)');g.addColorStop(.57,'rgba(218,194,136,.92)');g.addColorStop(.75,'rgba(200,175,120,.45)');g.addColorStop(1,'rgba(205,180,125,0)');cx.fillStyle=g;cx.fillRect(0,0,512,1);return new THREE.CanvasTexture(cv);}
+function atmoSprite(r,g,b,sz){var cv=document.createElement('canvas');cv.width=cv.height=128;var cx=cv.getContext('2d'),gr=cx.createRadialGradient(64,64,22,64,64,64);gr.addColorStop(0,'rgba('+r+','+g+','+b+',0)');gr.addColorStop(.58,'rgba('+r+','+g+','+b+',0)');gr.addColorStop(.82,'rgba('+r+','+g+','+b+',.18)');gr.addColorStop(1,'rgba('+r+','+g+','+b+',0)');cx.fillStyle=gr;cx.fillRect(0,0,128,128);var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.scale.set(sz,sz,1);return sp;}
+
+function drawPoly(cx,pts,fill,stroke){cx.beginPath();cx.moveTo(pts[0][0],pts[0][1]);for(var i=1;i<pts.length;i++)cx.lineTo(pts[i][0],pts[i][1]);cx.closePath();cx.fillStyle=fill;cx.fill();if(stroke){cx.strokeStyle=stroke;cx.lineWidth=.8;cx.stroke();}}
+
+function makeTex(id){
+  var S=1024,cv=document.createElement('canvas');cv.width=S;cv.height=S;
+  var cx=cv.getContext('2d'),p2=Math.PI*2;
+  function rng(a,b){return a+Math.random()*(b-a);}
+
+  if(id==='mercury'){
+    var bg=cx.createRadialGradient(S*.4,S*.35,0,S*.5,S*.5,S*.7);bg.addColorStop(0,'#a09890');bg.addColorStop(.5,'#887870');bg.addColorStop(1,'#6a6058');cx.fillStyle=bg;cx.fillRect(0,0,S,S);
+    for(var i=0;i<12;i++){var x=rng(0,S),y=rng(0,S),r=rng(40,120);var g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(160,148,138,'+rng(.3,.6)+')');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(0,0,S,S);}
+    var bs=[[S*.3,S*.4,90],[S*.65,S*.25,70],[S*.5,S*.7,55],[S*.15,S*.6,80],[S*.8,S*.55,65]];
+    for(var i=0;i<bs.length;i++){var bx=bs[i][0],by=bs[i][1],br=bs[i][2];var g=cx.createRadialGradient(bx,by,0,bx,by,br);g.addColorStop(0,'rgba(30,25,22,0.75)');g.addColorStop(.4,'rgba(50,42,38,0.5)');g.addColorStop(.8,'rgba(80,70,62,0.2)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.beginPath();cx.arc(bx,by,br,0,p2);cx.fill();cx.strokeStyle='rgba(180,168,155,0.3)';cx.lineWidth=2;cx.beginPath();cx.arc(bx,by,br*.9,0,p2);cx.stroke();}
+    for(var i=0;i<600;i++){var x=rng(0,S),y=rng(0,S),r=rng(.8,14);var g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(25,20,18,0.8)');g.addColorStop(.6,'rgba(45,38,33,0.4)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,p2);cx.fill();cx.strokeStyle='rgba(190,178,165,'+rng(.08,.22)+')';cx.lineWidth=rng(.3,1);cx.beginPath();cx.arc(x,y,r*.88,0,p2);cx.stroke();}
+  } else if(id==='venus'){
+    var bg=cx.createLinearGradient(0,0,0,S);bg.addColorStop(0,'#c8922a');bg.addColorStop(.25,'#d4a030');bg.addColorStop(.5,'#c88825');bg.addColorStop(.75,'#daa835');bg.addColorStop(1,'#c09020');cx.fillStyle=bg;cx.fillRect(0,0,S,S);
+    for(var b=0;b<30;b++){var y=rng(0,S),h=rng(6,55),op=rng(.06,.28);var g=cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(255,225,140,'+op+')');g.addColorStop(.5,'rgba(200,150,40,'+(op*.6)+')');g.addColorStop(1,'rgba(255,215,120,'+(op*.3)+')');cx.fillStyle=g;cx.fillRect(0,y,S,h);}
+    for(var i=0;i<25;i++){var x=rng(0,S),y=rng(0,S),r=rng(15,80);cx.strokeStyle='rgba(255,230,150,'+rng(.04,.14)+')';cx.lineWidth=rng(1,4);cx.beginPath();cx.arc(x,y,r,0,p2*rng(.4,.9));cx.stroke();}
+    for(var i=0;i<60;i++){var x=rng(0,S),y=rng(0,S);cx.strokeStyle='rgba(255,235,160,'+rng(.03,.12)+')';cx.lineWidth=rng(1,6);cx.beginPath();cx.moveTo(x,y);cx.bezierCurveTo(x+rng(-80,80),y+rng(-12,12),x+rng(-80,80),y+rng(-12,12),x+rng(-100,100),y+rng(-5,5));cx.stroke();}
+  } else if(id==='earth'){
+    var ocean=cx.createLinearGradient(0,0,0,S);ocean.addColorStop(0,'#0a1f55');ocean.addColorStop(.12,'#0d2b6e');ocean.addColorStop(.38,'#1a4fa0');ocean.addColorStop(.5,'#1e5cb0');ocean.addColorStop(.62,'#1a4fa0');ocean.addColorStop(.88,'#0d2b6e');ocean.addColorStop(1,'#0a1f55');cx.fillStyle=ocean;cx.fillRect(0,0,S,S);
+    for(var i=0;i<40;i++){var x=rng(0,S),y=rng(S*.1,S*.9),r=rng(30,150);var g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(10,35,90,'+rng(.1,.3)+')');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(0,0,S,S);}
+    drawPoly(cx,[[185,95],[230,88],[285,82],[330,90],[355,105],[360,125],[340,155],[310,175],[295,200],[280,240],[260,270],[235,285],[210,275],[195,255],[180,235],[155,195],[150,170],[145,148],[155,125],[170,108]],'#5a8a3a','rgba(80,110,50,.4)');
+    drawPoly(cx,[[235,285],[255,280],[270,285],[268,295],[258,310],[248,318],[238,310],[230,298]],'#5a8a3a','rgba(80,110,50,.4)');
+    drawPoly(cx,[[290,45],[320,40],[345,48],[350,65],[335,80],[305,82],[285,70],[280,58]],'#8ab8d0','rgba(100,160,190,.4)');
+    drawPoly(cx,[[248,320],[268,310],[285,315],[295,330],[300,355],[305,385],[295,420],[278,450],[260,468],[242,460],[228,438],[220,410],[215,380],[220,355],[228,330]],'#4a8030','rgba(60,100,40,.4)');
+    drawPoly(cx,[[415,95],[450,88],[470,92],[480,105],[472,118],[455,125],[440,132],[425,128],[415,118],[410,108]],'#6a9040','rgba(80,110,50,.4)');
+    drawPoly(cx,[[442,68],[458,62],[465,72],[460,88],[448,95],[438,88],[435,78]],'#6a9040','rgba(80,110,50,.4)');
+    drawPoly(cx,[[400,98],[408,92],[415,96],[412,108],[404,112],[398,105]],'#6a9040','rgba(80,110,50,.4)');
+    drawPoly(cx,[[415,130],[455,128],[490,138],[510,165],[525,200],[532,240],[528,285],[510,330],[492,368],[470,390],[445,395],[420,385],[400,360],[392,325],[390,290],[395,255],[400,215],[405,178],[408,155],[412,138]],'#8aaa50','rgba(90,120,50,.4)');
+    drawPoly(cx,[[510,335],[520,328],[528,340],[522,360],[510,365],[504,352]],'#7a9a48','rgba(90,120,50,.4)');
+    drawPoly(cx,[[480,85],[530,78],[590,72],[650,75],[710,80],[760,90],[800,105],[830,125],[840,155],[825,180],[800,195],[775,205],[745,215],[720,225],[700,235],[670,240],[640,238],[610,232],[580,238],[555,250],[530,258],[510,248],[492,232],[480,210],[470,185],[465,160],[468,135],[475,112]],'#7aaa48','rgba(90,120,50,.4)');
+    drawPoly(cx,[[540,248],[568,252],[590,265],[600,295],[590,330],[572,355],[552,358],[535,340],[525,310],[520,280],[525,258]],'#7aaa48','rgba(90,120,50,.4)');
+    drawPoly(cx,[[640,238],[668,235],[688,248],[695,270],[682,285],[660,288],[645,275],[635,258]],'#7aaa48','rgba(90,120,50,.4)');
+    drawPoly(cx,[[668,390],[710,380],[748,385],[775,400],[788,425],[782,458],[758,475],[720,480],[688,472],[665,452],[652,425],[655,400]],'#aa9050','rgba(130,110,50,.4)');
+    cx.fillStyle='rgba(230,240,255,0.72)';cx.fillRect(0,S-52,S,52);
+    cx.fillStyle='rgba(225,238,255,0.75)';cx.fillRect(0,0,S,42);
+    var sah=cx.createRadialGradient(460,220,0,460,220,90);sah.addColorStop(0,'rgba(195,175,95,0.35)');sah.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=sah;cx.fillRect(0,0,S,S);
+    for(var i=0;i<80;i++){var x=rng(0,S),y=rng(0,S),w=rng(40,180),h=rng(6,30);var g=cx.createRadialGradient(x,y,0,x,y,w*.5);g.addColorStop(0,'rgba(255,255,255,'+rng(.18,.48)+')');g.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=g;cx.beginPath();cx.ellipse(x,y,w*.5,h*.5,rng(-.4,.4),0,p2);cx.fill();}
+    cx.save();cx.translate(320,310);for(var r=8;r<55;r+=8){cx.strokeStyle='rgba(255,255,255,'+(.28-r/220)+')';cx.lineWidth=2;cx.beginPath();cx.arc(0,0,r,0,p2*.82);cx.stroke();}cx.restore();
+  } else if(id==='mars'){
+    var bg=cx.createLinearGradient(0,0,0,S);bg.addColorStop(0,'#9a3515');bg.addColorStop(.3,'#c04820');bg.addColorStop(.5,'#b84228');bg.addColorStop(.7,'#c84c22');bg.addColorStop(1,'#8a3010');cx.fillStyle=bg;cx.fillRect(0,0,S,S);
+    var tharsis=cx.createRadialGradient(S*.3,S*.42,0,S*.3,S*.42,200);tharsis.addColorStop(0,'rgba(210,110,60,0.5)');tharsis.addColorStop(.5,'rgba(185,85,40,0.3)');tharsis.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=tharsis;cx.fillRect(0,0,S,S);
+    var hellas=cx.createRadialGradient(S*.62,S*.72,0,S*.62,S*.72,110);hellas.addColorStop(0,'rgba(40,15,8,0.65)');hellas.addColorStop(.5,'rgba(70,25,12,0.4)');hellas.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=hellas;cx.fillRect(0,0,S,S);
+    for(var i=0;i<80;i++){var x=rng(0,S),y=rng(0,S),r=rng(20,130);var g=cx.createRadialGradient(x,y,0,x,y,r);var c=rng(0,1)>.5?'rgba('+(rng(180,230)|0)+','+(rng(80,130)|0)+','+(rng(40,70)|0)+','+rng(.12,.35)+')':'rgba('+(rng(50,90)|0)+','+(rng(20,40)|0)+','+(rng(8,20)|0)+','+rng(.12,.3)+')';g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(0,0,S,S);}
+    for(var i=0;i<4;i++){cx.strokeStyle='rgba('+(35+i*8)+','+(12+i*4)+','+(6+i*2)+','+(.6-.1*i)+')';cx.lineWidth=8-i*1.5;cx.lineCap='round';cx.beginPath();cx.moveTo(180,S*.44+i*2);cx.bezierCurveTo(310,S*.43,450,S*.46,590,S*.49);cx.bezierCurveTo(650,S*.51,700,S*.50,780,S*.48);cx.stroke();}
+    for(var i=0;i<280;i++){var x=rng(0,S),y=rng(0,S),r=rng(1.5,28);var g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(35,12,6,0.75)');g.addColorStop(.55,'rgba(60,22,10,0.45)');g.addColorStop(.85,'rgba(110,50,25,0.2)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,p2);cx.fill();cx.strokeStyle='rgba(210,130,70,'+rng(.08,.2)+')';cx.lineWidth=rng(.4,1.2);cx.beginPath();cx.arc(x,y,r*.9,0,p2);cx.stroke();}
+    var olym=cx.createRadialGradient(S*.22,S*.38,0,S*.22,S*.38,70);olym.addColorStop(0,'rgba(220,130,70,0.7)');olym.addColorStop(.3,'rgba(190,100,50,0.5)');olym.addColorStop(.7,'rgba(160,75,35,0.3)');olym.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=olym;cx.fillRect(0,0,S,S);
+    var pc1=cx.createRadialGradient(S*.5,8,0,S*.5,8,S*.28);pc1.addColorStop(0,'rgba(248,242,235,0.92)');pc1.addColorStop(.5,'rgba(235,228,218,0.65)');pc1.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=pc1;cx.fillRect(0,0,S,S*.2);
+    var pc2=cx.createRadialGradient(S*.5,S-8,0,S*.5,S-8,S*.2);pc2.addColorStop(0,'rgba(245,238,230,0.78)');pc2.addColorStop(.5,'rgba(225,218,210,0.5)');pc2.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=pc2;cx.fillRect(0,S*.82,S,S*.18);
+  } else if(id==='jupiter'){
+    var jb=[{y:0,h:52,c:'#c8903a'},{y:52,h:38,c:'#ecdda8'},{y:90,h:30,c:'#b07030'},{y:120,h:45,c:'#d8aa55'},{y:165,h:22,c:'#8a5018'},{y:187,h:40,c:'#e0b860'},{y:227,h:35,c:'#c07828'},{y:262,h:48,c:'#ddb050'},{y:310,h:28,c:'#a86020'},{y:338,h:42,c:'#d8a040'},{y:380,h:25,c:'#b88030'},{y:405,h:45,c:'#ecdda8'},{y:450,h:38,c:'#c08030'},{y:488,h:50,c:'#dab048'},{y:538,h:35,c:'#a06020'},{y:573,h:45,c:'#d4a038'},{y:618,h:28,c:'#c07828'},{y:646,h:50,c:'#e8c870'},{y:696,h:35,c:'#b87828'},{y:731,h:42,c:'#d8a848'},{y:773,h:30,c:'#a85c18'},{y:803,h:55,c:'#ddb060'},{y:858,h:40,c:'#c88838'},{y:898,h:50,c:'#e0b858'},{y:948,h:76,c:'#c09040'}];
+    for(var i=0;i<jb.length;i++){cx.fillStyle=jb[i].c;cx.fillRect(0,jb[i].y,S,jb[i].h);}
+    for(var i=0;i<180;i++){var x=rng(0,S),y=rng(0,S);cx.strokeStyle='rgba('+(rng(100,230)|0)+','+(rng(60,160)|0)+','+(rng(15,55)|0)+','+rng(.06,.2)+')';cx.lineWidth=rng(1,6);cx.beginPath();cx.moveTo(x,y);cx.bezierCurveTo(x+rng(-60,60),y+rng(-18,18),x+rng(-60,60),y+rng(-18,18),x+rng(-100,100),y+rng(-5,5));cx.stroke();}
+    var gx=S*.58,gy=S*.47;for(var r=52;r>5;r-=7){var g=cx.createRadialGradient(gx,gy,0,gx,gy,r);var col=r>35?'rgba(180,45,25,'+((52-r)/52*.9)+')':'rgba(220,80,45,'+((52-r)/52*.7)+')';g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.beginPath();cx.ellipse(gx,gy,r*1.6,r,-.15,0,p2);cx.fill();}
+    var ox=S*.3,oy=S*.62,og=cx.createRadialGradient(ox,oy,0,ox,oy,28);og.addColorStop(0,'rgba(195,90,40,0.8)');og.addColorStop(.5,'rgba(170,65,30,0.5)');og.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=og;cx.beginPath();cx.ellipse(ox,oy,42,26,-.1,0,p2);cx.fill();
+  } else if(id==='saturn'){
+    var sb=[{y:0,h:60,c:'#efe8c0'},{y:60,h:35,c:'#d8cc88'},{y:95,h:50,c:'#f0e8c5'},{y:145,h:28,c:'#cac078'},{y:173,h:55,c:'#ece4b8'},{y:228,h:32,c:'#d4c882'},{y:260,h:60,c:'#f2eac8'},{y:320,h:28,c:'#c8be70'},{y:348,h:55,c:'#e8e0b5'},{y:403,h:35,c:'#d0c47a'},{y:438,h:58,c:'#ede5be'},{y:496,h:32,c:'#ccbf72'},{y:528,h:62,c:'#f0e8c2'},{y:590,h:30,c:'#d2c67e'},{y:620,h:55,c:'#ece4b8'},{y:675,h:35,c:'#c8be70'},{y:710,h:60,c:'#f0e8c0'},{y:770,h:28,c:'#cec480'},{y:798,h:55,c:'#ece4b8'},{y:853,h:40,c:'#d4c882'},{y:893,h:80,c:'#eee6bc'},{y:973,h:51,c:'#ccc07a'}];
+    for(var i=0;i<sb.length;i++){cx.fillStyle=sb[i].c;cx.fillRect(0,sb[i].y,S,sb[i].h);}
+    for(var i=0;i<120;i++){var y=rng(0,S);cx.strokeStyle='rgba('+(rng(200,255)|0)+','+(rng(180,240)|0)+','+(rng(100,160)|0)+','+rng(.04,.12)+')';cx.lineWidth=rng(1,5);cx.beginPath();cx.moveTo(rng(0,S*.3),y);cx.lineTo(rng(S*.7,S),y+rng(-3,3));cx.stroke();}
+  } else if(id==='uranus'){
+    var bg=cx.createLinearGradient(0,0,0,S);bg.addColorStop(0,'#4ab8c0');bg.addColorStop(.15,'#60ccd4');bg.addColorStop(.45,'#78dce0');bg.addColorStop(.55,'#78dce0');bg.addColorStop(.85,'#60ccd4');bg.addColorStop(1,'#4ab8c0');cx.fillStyle=bg;cx.fillRect(0,0,S,S);
+    for(var b=0;b<14;b++){var y=rng(0,S),h=rng(30,90);var g=cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(100,220,228,'+rng(.04,.1)+')');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(0,y,S,h);}
+    for(var i=0;i<30;i++){var x=rng(0,S),y=rng(S*.25,S*.75),w=rng(40,160),h=rng(4,14);var g=cx.createRadialGradient(x,y,0,x,y,w*.5);g.addColorStop(0,'rgba(200,250,255,'+rng(.06,.15)+')');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.beginPath();cx.ellipse(x,y,w*.5,h*.5,rng(-.15,.15),0,p2);cx.fill();}
+  } else if(id==='neptune'){
+    var bg=cx.createLinearGradient(0,0,0,S);bg.addColorStop(0,'#0c2480');bg.addColorStop(.2,'#1535a8');bg.addColorStop(.45,'#1e48c0');bg.addColorStop(.55,'#1e48c0');bg.addColorStop(.8,'#1535a8');bg.addColorStop(1,'#0c2480');cx.fillStyle=bg;cx.fillRect(0,0,S,S);
+    for(var b=0;b<20;b++){var y=rng(0,S),h=rng(15,70);var g=cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(40,80,210,'+rng(.06,.22)+')');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(0,y,S,h);}
+    var gds=cx.createRadialGradient(S*.42,S*.38,0,S*.42,S*.38,70);gds.addColorStop(0,'rgba(5,8,45,0.88)');gds.addColorStop(.35,'rgba(10,18,70,0.7)');gds.addColorStop(.7,'rgba(20,35,110,0.45)');gds.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=gds;cx.beginPath();cx.ellipse(S*.42,S*.38,100,62,-.2,0,p2);cx.fill();
+    var sc=cx.createRadialGradient(S*.7,S*.52,0,S*.7,S*.52,35);sc.addColorStop(0,'rgba(200,225,255,0.7)');sc.addColorStop(.4,'rgba(170,200,255,0.4)');sc.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=sc;cx.beginPath();cx.ellipse(S*.7,S*.52,55,22,.15,0,p2);cx.fill();
+    for(var i=0;i<40;i++){var x=rng(0,S),y=rng(0,S),w=rng(20,120),h=rng(3,12);cx.strokeStyle='rgba(180,210,255,'+rng(.08,.28)+')';cx.lineWidth=rng(1,4);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+rng(20,90),y+rng(-4,4));cx.stroke();}
+  }
+  return new THREE.CanvasTexture(cv);
+}
+
+// Sun
+var sunMesh=new THREE.Mesh(new THREE.SphereGeometry(3.2,64,64),new THREE.MeshStandardMaterial({color:0xffcc00,emissive:0xff8800,emissiveIntensity:2.8,roughness:.7}));
+scene.add(sunMesh);
+sunMesh.add(glowSprite(255,210,70,26));sunMesh.add(glowSprite(255,140,20,46));sunMesh.add(glowSprite(255,70,0,72));
+var sunLabelDiv=document.createElement('div');sunLabelDiv.className='sunlabel';sunLabelDiv.textContent='sorumluluk';
+var sunLabelObj=new THREE.CSS2DObject(sunLabelDiv);sunLabelObj.position.set(0,3.8,0);sunMesh.add(sunLabelObj);
+
+// Orbits
+var orbitLines=[];
+function addOrbit(r){var pts=[];for(var i=0;i<=128;i++){var a=(i/128)*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r));}var l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x1a2e50,transparent:true,opacity:.45}));scene.add(l);orbitLines.push(l);}
+
+// Asteroid belt
+(function(){var N=2500,p=new Float32Array(N*3);for(var i=0;i<N;i++){var a=Math.random()*Math.PI*2,r=16.8+(Math.random()-.5)*3.2;p[i*3]=Math.cos(a)*r;p[i*3+1]=(Math.random()-.5)*.55;p[i*3+2]=Math.sin(a)*r;}var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x887766,size:.11,transparent:true,opacity:.65})));})();
+
+// Planets
+var planets=[],labelDivs={},showLabels=false;
+for(var di=0;di<DATA.length;di++){
+  var d=DATA[di];
+  addOrbit(d.dst);
+  var mesh=new THREE.Mesh(new THREE.SphereGeometry(d.sz,64,64),new THREE.MeshStandardMaterial({map:makeTex(d.id),color:0xffffff,roughness:(d.id==='jupiter'||d.id==='saturn')?.3:.78,metalness:.02}));
+  if(d.atmo)mesh.add(atmoSprite(80,160,255,d.sz*5.5));
+  if(d.ring){var rg=new THREE.Mesh(new THREE.RingGeometry(d.sz*1.38,d.sz*2.35,96),new THREE.MeshBasicMaterial({map:ringTex(),side:THREE.DoubleSide,transparent:true,opacity:.9}));rg.rotation.x=Math.PI/3.1;mesh.add(rg);}
+  scene.add(mesh);mesh.userData=d;mesh.userData.idx=di;
+  var div=document.createElement('div');div.className='plabel';
+  var L0=LANG['tr'];
+  div.innerHTML='<span class="pname">'+L0.pnames[di]+'</span><span class="pmantra">'+L0.mantras[di]+'</span>';
+  var lbl=new THREE.CSS2DObject(div);lbl.position.set(0,d.sz+.85,0);mesh.add(lbl);labelDivs[d.id]=div;
+  planets.push({mesh:mesh,angle:Math.random()*Math.PI*2,idx:di,id:d.id,dst:d.dst,spd:d.spd,sz:d.sz});
+}
+
+// ═══════════════════════════════════════════════════
+// STATE & INTERACTION
+// ═══════════════════════════════════════════════════
+var ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+var focusMesh=null,paused=false,speed=.5,returningHome=false,crawlOpen=false;
+var HOME_POS=new THREE.Vector3(0,24,58),HOME_TGT=new THREE.Vector3(0,0,0);
+var currentLang='tr';
+
+renderer.domElement.addEventListener('click',function(e){
+  mouse.x=(e.clientX/innerWidth)*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;
+  ray.setFromCamera(mouse,camera);
+  var hits=ray.intersectObjects(planets.map(function(p){return p.mesh;}));
+  if(hits.length)selectPlanet(hits[0].object.userData,hits[0].object);else deselect();
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){if(crawlOpen)closeCrawl();else deselect();}
+  if(e.key===' '){e.preventDefault();togglePause();}
+});
+
+function selectPlanet(d,mesh){
+  focusMesh=mesh;returningHome=false;
+  Object.values(labelDivs).forEach(function(x){x.classList.remove('sel');x.classList.add('dim');});
+  if(labelDivs[d.id]){labelDivs[d.id].classList.add('sel');labelDivs[d.id].classList.remove('dim');}
+  var L=LANG[currentLang];
+  var pname=L.pnames[d.idx];
+  document.getElementById('selinfo').innerHTML='<b style="color:var(--accent)">'+pname+'</b>'+L.selected;
+  showPanel(d,pname,L);
+}
+function deselect(){
+  focusMesh=null;returningHome=true;
+  Object.values(labelDivs).forEach(function(x){x.classList.remove('sel');x.classList.remove('dim');});
+  document.getElementById('selinfo').textContent=LANG[currentLang].selinfo;
+  document.getElementById('panel').classList.remove('open');
+}
+function showPanel(d,pname,L){
+  document.getElementById('pcolor').style.background=d.hex;
+  document.getElementById('pnametxt').textContent=pname;
+  document.getElementById('psub').innerHTML='<em style="font-style:italic;font-size:12px;color:rgba(200,240,220,.75);font-family:var(--fb)">"'+L.mantras[d.idx]+'"</em><br><span style="font-size:8.5px;letter-spacing:.12em">'+L.pnames[d.idx]+' · '+d.sub+'</span>';
+  document.getElementById('pdesc').textContent=d.desc;
+  var el=document.getElementById('pstats');el.innerHTML='';
+  Object.entries(d.stats).forEach(function(kv){el.innerHTML+='<div class="stt"><div class="stl">'+kv[0]+'</div><div class="stv">'+kv[1]+'</div></div>';});
+  document.getElementById('panel').classList.add('open');
+}
+function closePanel(){deselect();}
+window.closePanel=closePanel;
+
+// Controls
+document.getElementById('sprange').addEventListener('input',function(){var v=+this.value;document.getElementById('spfill').style.width=v+'%';speed=v/100*2.2;document.getElementById('spdisplay').innerHTML='HIZ <b>'+speed.toFixed(1)+'×</b>';});
+function togglePause(){paused=!paused;var btn=document.getElementById('pbtn');btn.innerHTML=(paused?'▶':'⏸')+'<span class="tip">Duraklat / Devam</span>';}
+document.getElementById('pbtn').addEventListener('click',togglePause);
+document.getElementById('rbtn').addEventListener('click',deselect);
+var showOrbits=true;
+document.getElementById('obtn').addEventListener('click',function(){showOrbits=!showOrbits;orbitLines.forEach(function(l){l.visible=showOrbits;});this.classList.toggle('on',showOrbits);});
+document.getElementById('lbtn2').addEventListener('click',function(){showLabels=!showLabels;document.querySelectorAll('.plabel .pname').forEach(function(el){el.style.display=showLabels?'block':'none';});this.classList.toggle('on',showLabels);});
+
+// ═══════════════════════════════════════════════════
+// LANGUAGE SYSTEM
+// ═══════════════════════════════════════════════════
+function setBtnLabel(id,text){var el=document.getElementById(id);if(!el)return;var tip=el.querySelector('.tip');var sp=el.querySelector('span:not(.tip)');if(sp)sp.textContent=text;}
+
+function setLang(code){
+  currentLang=code;
+  var L=LANG[code];
+  document.getElementById('tagline').textContent=L.tagline;
+  document.getElementById('quote').textContent=L.quote;
+  document.getElementById('ftr-left').textContent=L.ftrleft;
+  if(!focusMesh)document.getElementById('selinfo').textContent=L.selinfo;
+  document.getElementById('hint').textContent=L.hint;
+  sunLabelDiv.textContent=L.sun;
+  setBtnLabel('otext',L.orbits);
+  setBtnLabel('ltext',L.labels);
+  setBtnLabel('mftext',L.mf);
+  for(var i=0;i<DATA.length;i++){
+    var d=DATA[i];
+    if(labelDivs[d.id]){
+      var pn=labelDivs[d.id].querySelector('.pname');
+      var pm=labelDivs[d.id].querySelector('.pmantra');
+      if(pn)pn.textContent=L.pnames[i];
+      if(pm)pm.textContent=L.mantras[i];
+    }
+  }
+  document.querySelectorAll('.lbtn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-lang')===code);});
+  document.body.classList.remove('lang-ar','lang-zh','lang-he');
+  if(code==='ar')document.body.classList.add('lang-ar');
+  if(code==='zh')document.body.classList.add('lang-zh');
+  if(code==='he')document.body.classList.add('lang-he');
+  document.documentElement.setAttribute('lang',code);
+}
+document.querySelectorAll('.lbtn').forEach(function(b){b.addEventListener('click',function(){setLang(this.getAttribute('data-lang'));});});
+
+// ═══════════════════════════════════════════════════
+// MANIFESTO CRAWL
+// ═══════════════════════════════════════════════════
+var pColors=['#c8c8c8','#f5dc90','#7dc4f0','#e87858','#e0aa55','#f0dfa8','#9de0e4','#6090e8'];
+var pSymbols=['☿','♀','♁','♂','♃','♄','♅','♆'];
+var pNameColors=['rgba(176,176,176,.6)','rgba(232,201,122,.6)','rgba(79,163,224,.6)','rgba(212,95,60,.6)','rgba(196,137,58,.6)','rgba(228,208,156,.6)','rgba(127,207,212,.6)','rgba(58,110,212,.6)'];
+
+function buildCrawl(){
+  var L=LANG[currentLang];
+  var C=L.crawl;
+  var isAr=(currentLang==='ar');
+  var dir=isAr?'rtl':'ltr';
+  var align=isAr?'right':'center';
+  var h='';
+  h+='<div class="c-logo">AKKA<span>ZETA</span></div>';
+  h+='<div class="c-tagline">'+L.tagline+'</div>';
+  h+='<div class="c-tagline" style="margin-bottom:50px;color:rgba(0,180,70,0.3);font-family:var(--ff);font-size:clamp(8px,.9vw,10px)">RESPONSIBLEAI.COM.TR</div>';
+  h+='<div class="c-rule"></div>';
+  h+='<div class="c-intro" style="direction:'+dir+';text-align:center">'+C.intro+'<br><br><em>'+C.q+'</em></div>';
+  h+='<div class="c-rule"></div>';
+  // Poetic oath — every living being
+  h+='<div style="direction:'+dir+';text-align:center;margin-bottom:52px;padding:0 20px">';
+  h+='<div style="font-family:var(--fb);font-weight:800;font-size:clamp(15px,2vw,19px);color:rgba(100,255,140,0.7);letter-spacing:0.08em;margin-bottom:14px;text-shadow:0 0 20px rgba(100,255,140,0.3)">⬡</div>';
+  h+='<div style="font-family:var(--fb);font-weight:300;font-style:italic;font-size:clamp(14px,1.8vw,18px);line-height:1.85;color:rgba(160,255,180,0.72);letter-spacing:0.025em">'+C.oath+'</div>';
+  h+='</div>';
+  h+='<div class="c-rule"></div>';
+  for(var i=0;i<C.p.length;i++){
+    var p=C.p[i];
+    h+='<div class="c-planet">';
+    h+='<div class="c-pname" style="color:'+pNameColors[i]+';direction:'+dir+'">'+pSymbols[i]+' '+p.n+'</div>';
+    h+='<div class="c-mantra" style="color:'+pColors[i]+';text-shadow:0 0 16px '+pColors[i]+'80;direction:'+dir+'">' +p.m+'</div>';
+    h+='<div class="c-body" style="direction:'+dir+'">'+p.b+'</div>';
+    h+='</div>';
+  }
+  h+='<div class="c-rule"></div>';
+  h+='<div class="c-footer" style="direction:'+dir+';text-align:center">';
+  h+='<div>'+C.c1+'</div><div>'+C.c2+'</div>';
+  h+='<div style="margin-top:14px;font-size:.88em;opacity:.6;letter-spacing:.12em">'+C.c3+'</div>';
+  h+='<div style="margin-top:38px;font-size:1.55em;letter-spacing:0.32em"><b>AKKAZETA</b></div>';
+  h+='<div style="margin-top:9px;font-size:.95em;letter-spacing:0.20em;color:rgba(0,220,90,0.5)">'+L.tagline+'</div>';
+  h+='<div style="margin-top:7px;font-size:.85em;letter-spacing:0.18em;color:rgba(0,200,80,0.38);font-family:var(--ff)">RESPONSIBLEAI.COM.TR</div>';
+  h+='<div style="margin-top:48px;font-size:2.1em;letter-spacing:0.16em;color:#00ff66;text-shadow:0 0 28px rgba(0,255,100,0.8);font-weight:800"><b>'+C.bilgi+'</b></div>';
+  h+='<div style="margin-top:26px;font-size:2.8em;letter-spacing:0.14em;color:#a0ffb8;text-shadow:0 0 38px rgba(160,255,184,0.9);animation:fadein-line 4s ease-in forwards;opacity:0;font-weight:800"><b>'+C.sor+'</b></div>';
+  h+='<div style="height:130px"></div></div>';
+  return h;
+}
+
+document.getElementById('mfbtn').addEventListener('click',openCrawl);
+function openCrawl(){
+  var ov=document.getElementById('crawl-overlay');
+  var belt=document.getElementById('crawl-belt');
+  belt.innerHTML=buildCrawl();
+  belt.style.animation='none';
+  belt.offsetHeight;
+  belt.style.animation='crawl-anim 540s linear forwards';
+  ov.style.display='flex';
+  crawlOpen=true;
+  document.getElementById('mfbtn').classList.add('on');
+}
+function closeCrawl(){
+  document.getElementById('crawl-overlay').style.display='none';
+  crawlOpen=false;
+  document.getElementById('mfbtn').classList.remove('on');
+}
+window.closeCrawl=closeCrawl;
+
+window.addEventListener('resize',function(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);labelRenderer.setSize(innerWidth,innerHeight);});
+setTimeout(function(){var h=document.getElementById('hint');if(h)h.style.opacity='0';},5500);
+
+// ═══════════════════════════════════════════════════
+// ANIMATE
+// ═══════════════════════════════════════════════════
+var clock=new THREE.Clock(),_lk=new THREE.Vector3(),_cp=new THREE.Vector3();
+function animate(){
+  requestAnimationFrame(animate);
+  var dt=clock.getDelta();
+  sunMesh.rotation.y+=dt*.1;
+  for(var i=0;i<planets.length;i++){
+    var p=planets[i];
+    if(!paused)p.angle+=p.spd*.048*speed*dt;
+    p.mesh.position.set(Math.cos(p.angle)*p.dst,0,Math.sin(p.angle)*p.dst);
+    p.mesh.rotation.y+=dt*.28;
+  }
+  if(focusMesh){
+    var fp=focusMesh.position,ud=focusMesh.userData;
+    _lk.copy(fp);_cp.set(fp.x+ud.dst*.2,ud.dst*.14,fp.z+ud.dst*.2);
+    controls.target.lerp(_lk,.055);
+    if(camera.position.distanceTo(_cp)>1.5)camera.position.lerp(_cp,.028);
+  }
+  if(returningHome){
+    controls.target.lerp(HOME_TGT,.06);
+    camera.position.lerp(HOME_POS,.048);
+    if(camera.position.distanceTo(HOME_POS)<.12){
+      camera.position.copy(HOME_POS);
+      controls.target.copy(HOME_TGT);
+      returningHome=false;
+    }
+  }
+  controls.update();
+  renderer.render(scene,camera);
+  labelRenderer.render(scene,camera);
+}
+animate();
+</script>
+</body>
+</html>
